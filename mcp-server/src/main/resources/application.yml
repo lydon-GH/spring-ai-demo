@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: my-mcp-server
+  profiles:
+    active: sse
+server:
+  port: 8127
+
+
+

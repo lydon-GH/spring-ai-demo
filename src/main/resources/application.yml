@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: liuyd-ai
+  profiles:
+    active: local
+  ai:
+    dashscope:
+      api-key: sk-9d04e1ca68c64fd2b4da63ef1c826d60
+
+# springdoc-openapi????
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.lydon.ai.agent.controller
+# knife4j???????????????
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
