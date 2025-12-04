@@ -9,7 +9,7 @@ const generateId = () => {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-export function useSseChat({ endpoint, requireChatId = false } = {}) {
+export function useSseChat({ endpoint, requireChatId = false, handleAssistantChunk } = {}) {
   if (!endpoint) {
     throw new Error('useSseChat 需要提供 endpoint 参数')
   }
@@ -47,6 +47,16 @@ export function useSseChat({ endpoint, requireChatId = false } = {}) {
     isStreaming.value = false
   }
 
+  const pushAssistantMessage = (content = '') => {
+    const message = {
+      id: generateId(),
+      role: 'assistant',
+      content
+    }
+    messages.value.push(message)
+    return message
+  }
+
   const resetChat = () => {
     closeStream()
     messages.value = []
@@ -78,12 +88,7 @@ export function useSseChat({ endpoint, requireChatId = false } = {}) {
     }
     const url = `${API_BASE}${endpoint}?${params.toString()}`
 
-    const assistantMessage = {
-      id: generateId(),
-      role: 'assistant',
-      content: ''
-    }
-    messages.value.push(assistantMessage)
+    let assistantMessage = handleAssistantChunk ? null : pushAssistantMessage()
 
     eventSource = new EventSource(url)
 
@@ -92,7 +97,20 @@ export function useSseChat({ endpoint, requireChatId = false } = {}) {
         closeStream()
         return
       }
-      assistantMessage.content += event.data
+      if (handleAssistantChunk) {
+        handleAssistantChunk({
+          text: event.data,
+          pushMessage: (text) => pushAssistantMessage(text),
+          appendChunk: (chunk) => {
+            if (!assistantMessage) {
+              assistantMessage = pushAssistantMessage()
+            }
+            assistantMessage.content += chunk
+          }
+        })
+      } else {
+        assistantMessage.content += event.data
+      }
     }
 
     eventSource.onerror = () => {

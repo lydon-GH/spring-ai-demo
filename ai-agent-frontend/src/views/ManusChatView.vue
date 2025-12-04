@@ -42,8 +42,26 @@
 import { computed } from 'vue'
 import { useSseChat } from '../composables/useSseChat'
 
+let currentStepMessage = null
+
 const { messages, inputMessage, isStreaming, errorMessage, messageListRef, sendMessage, resetChat } = useSseChat({
-  endpoint: '/ai/manus/chat'
+  endpoint: '/ai/manus/chat',
+  handleAssistantChunk: ({ text, pushMessage }) => {
+    if (!text) return
+    const normalized = text.replace(/\r\n/g, '\n')
+    const segments = normalized.split(/(?=step\s*\d+)/i)
+    segments.forEach((segment) => {
+      const trimmed = segment.trim()
+      if (!trimmed) return
+      if (/^step\s*\d+/i.test(trimmed)) {
+        currentStepMessage = pushMessage(trimmed)
+      } else if (currentStepMessage) {
+        currentStepMessage.content += `\n${trimmed}`
+      } else {
+        currentStepMessage = pushMessage(trimmed)
+      }
+    })
+  }
 })
 
 const canSend = computed(() => inputMessage.value.trim().length > 0 && !isStreaming.value)
@@ -148,6 +166,13 @@ const canSend = computed(() => inputMessage.value.trim().length > 0 && !isStream
   line-height: 1.6;
   font-size: 15px;
   color: #0f172a;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.bubble p {
+  margin: 0;
 }
 
 .message-row.user .bubble {
